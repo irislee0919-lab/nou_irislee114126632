@@ -1,0 +1,937 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>日進斗金行動收銀機</title>
+  <style>
+    :root {
+      --bg-main: #f0f9ff;
+      --bg-card: #ffffff;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --accent-cyan: #06b6d4;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #bae6fd;
+      --cash-color: #059669;
+      --cash-bg: #d1fae5;
+      --transfer-color: #0284c7;
+      --transfer-bg: #e0f2fe;
+      --ar-color: #d97706;
+      --ar-bg: #fef3c7;
+      --expense-color: #e11d48;
+      --expense-bg: #ffe4e6;
+      --shadow: 0 4px 12px rgba(2, 132, 199, 0.08);
+      --radius: 14px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft JhengHei", Roboto, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      line-height: 1.5;
+      padding-bottom: 40px;
+    }
+
+    /* 頂部導覽列 */
+    header {
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+      color: #ffffff;
+      padding: 18px 20px;
+      box-shadow: 0 2px 10px rgba(2, 132, 199, 0.2);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      background: rgba(255, 255, 255, 0.2);
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+
+    .brand h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+    }
+
+    .brand p {
+      font-size: 0.8rem;
+      opacity: 0.9;
+    }
+
+    .filter-group {
+      display: flex;
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .filter-btn {
+      border: none;
+      background: transparent;
+      color: #ffffff;
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn.active {
+      background: #ffffff;
+      color: var(--primary);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+
+    /* 主容器 */
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 0 16px;
+    }
+
+    /* 數據儀表板 */
+    .dashboard {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 900px) {
+      .dashboard {
+        grid-template-columns: repeat(5, 1fr);
+        gap: 16px;
+      }
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stat-card.highlight {
+      grid-column: span 2;
+      background: linear-gradient(135deg, #ffffff 0%, #e0f2fe 100%);
+      border: 1.5px solid #38bdf8;
+    }
+
+    @media (min-width: 900px) {
+      .stat-card.highlight {
+        grid-column: span 1;
+      }
+    }
+
+    .stat-title {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-value {
+      font-size: 1.5rem;
+      font-weight: 800;
+      margin-top: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 4px;
+    }
+
+    .val-net { color: var(--primary); }
+    .val-cash { color: var(--cash-color); }
+    .val-transfer { color: var(--transfer-color); }
+    .val-ar { color: var(--ar-color); }
+    .val-expense { color: var(--expense-color); }
+
+    /* 雙欄主作業區 */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    @media (min-width: 900px) {
+      .workspace {
+        grid-template-columns: 380px 1fr;
+        align-items: start;
+      }
+    }
+
+    .panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .panel-title {
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: var(--primary-hover);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--primary-light);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* 類型選擇按鈕組 */
+    .type-selector {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .type-btn {
+      padding: 10px 8px;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: var(--text-main);
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: center;
+    }
+
+    .type-btn[data-type="cash"].active {
+      background: var(--cash-bg);
+      border-color: var(--cash-color);
+      color: var(--cash-color);
+    }
+
+    .type-btn[data-type="transfer"].active {
+      background: var(--transfer-bg);
+      border-color: var(--transfer-color);
+      color: var(--transfer-color);
+    }
+
+    .type-btn[data-type="ar"].active {
+      background: var(--ar-bg);
+      border-color: var(--ar-color);
+      color: var(--ar-color);
+    }
+
+    .type-btn[data-type="expense"].active {
+      background: var(--expense-bg);
+      border-color: var(--expense-color);
+      color: var(--expense-color);
+    }
+
+    /* 表單元素 */
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1.5px solid #bae6fd;
+      border-radius: 10px;
+      font-size: 1rem;
+      color: var(--text-main);
+      background: #f8fafc;
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      background: #ffffff;
+    }
+
+    .btn-submit {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #0284c7 0%, #0ea5e9 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(2, 132, 199, 0.25);
+      transition: transform 0.1s, opacity 0.2s;
+      margin-top: 6px;
+    }
+
+    .btn-submit:active {
+      transform: scale(0.98);
+    }
+
+    /* 工具列 */
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-tool {
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--primary-light);
+      color: var(--primary-hover);
+      transition: all 0.2s;
+    }
+
+    .btn-tool:hover {
+      background: #bae6fd;
+    }
+
+    .btn-tool.danger {
+      background: #fff1f2;
+      border-color: #fecdd3;
+      color: var(--expense-color);
+    }
+
+    .btn-tool.danger:hover {
+      background: #ffe4e6;
+    }
+
+    /* 篩選標籤列 */
+    .category-tabs {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+
+    .cat-tab {
+      padding: 5px 12px;
+      border-radius: 20px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .cat-tab.active {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* 明細列表 */
+    .record-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .record-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      transition: background 0.15s;
+      gap: 10px;
+    }
+
+    .record-item:hover {
+      background: #f8fafc;
+    }
+
+    .record-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .record-top {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-cash { background: var(--cash-bg); color: var(--cash-color); }
+    .badge-transfer { background: var(--transfer-bg); color: var(--transfer-color); }
+    .badge-ar { background: var(--ar-bg); color: var(--ar-color); }
+    .badge-expense { background: var(--expense-bg); color: var(--expense-color); }
+
+    .record-title {
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-main);
+      word-break: break-word;
+    }
+
+    .record-date {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .record-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .record-amount {
+      font-size: 1.15rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      text-align: right;
+    }
+
+    .btn-settle {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      color: #b45309;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-settle:hover {
+      background: #fef3c7;
+    }
+
+    .btn-delete {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: none;
+      background: #f1f5f9;
+      color: #64748b;
+      font-size: 1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .btn-delete:hover {
+      background: #ffe4e6;
+      color: var(--expense-color);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    /* 核銷彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 200;
+      padding: 16px;
+    }
+
+    .modal-backdrop.show {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 22px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+    }
+
+    .modal-box h3 {
+      color: var(--primary-hover);
+      margin-bottom: 8px;
+    }
+
+    .modal-box p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .btn-cancel {
+      width: 100%;
+      padding: 10px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon">💰</div>
+        <div>
+          <h1>日進斗金行動收銀機</h1>
+          <p>門市現金・轉帳・應收帳款即時對帳</p>
+        </div>
+      </div>
+      <div class="filter-group">
+        <button class="filter-btn active" id="btnToday" onclick="setDateScope('today')">今日帳務</button>
+        <button class="filter-btn" id="btnAll" onclick="setDateScope('all')">全部歷史</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- 數據儀表板 -->
+    <section class="dashboard">
+      <div class="stat-card highlight">
+        <div class="stat-title">
+          <span>實收淨結餘（現金+轉帳-支出）</span>
+          <span id="scopeBadge">今日</span>
+        </div>
+        <div class="stat-value val-net" id="statNet">$0</div>
+        <div class="stat-sub" id="statTotalSales">總營業額（含應收）：$0</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title"><span>💵 現金收入</span></div>
+        <div class="stat-value val-cash" id="statCash">$0</div>
+        <div class="stat-sub">抽屜實收現金</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title"><span>🏦 銀行轉帳</span></div>
+        <div class="stat-value val-transfer" id="statTransfer">$0</div>
+        <div class="stat-sub">網銀／匯款入帳</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title"><span>📋 應收帳款</span></div>
+        <div class="stat-value val-ar" id="statAR">$0</div>
+        <div class="stat-sub">客戶掛帳待收</div>
+      </div>
+
+      <div class="stat-card">
+        <div class="stat-title"><span>🧾 總支出金額</span></div>
+        <div class="stat-value val-expense" id="statExpense">$0</div>
+        <div class="stat-sub">零用金／進貨雜支</div>
+      </div>
+    </section>
+
+    <!-- 主作業區 -->
+    <div class="workspace">
+      <!-- 左側：新增紀錄 -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>✍️ 快速記帳</span>
+        </div>
+
+        <form id="recordForm">
+          <div class="form-group">
+            <label>款項類型</label>
+            <div class="type-selector" id="typeSelector">
+              <button type="button" class="type-btn active" data-type="cash">💵 現金收入</button>
+              <button type="button" class="type-btn" data-type="transfer">🏦 銀行轉帳</button>
+              <button type="button" class="type-btn" data-type="ar">📋 應收帳款</button>
+              <button type="button" class="type-btn" data-type="expense">🧾 門市支出</button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="inputDate">日期</label>
+            <input type="date" id="inputDate" class="form-control" required />
+          </div>
+
+          <div class="form-group">
+            <label for="inputTitle">項目／客戶說明</label>
+            <input type="text" id="inputTitle" class="form-control" placeholder="例如：門市零售、王小姐團購、買包裝袋" required />
+          </div>
+
+          <div class="form-group">
+            <label for="inputAmount">金額（新台幣）</label>
+            <input type="number" id="inputAmount" class="form-control" inputmode="numeric" min="1" step="1" placeholder="請輸入金額" required />
+          </div>
+
+          <button type="submit" class="btn-submit">＋ 新增至收銀明細</button>
+        </form>
+      </section>
+
+      <!-- 右側：帳務明細 -->
+      <section class="panel">
+        <div class="panel-title">
+          <span>📊 帳務明細列表</span>
+          <div class="toolbar">
+            <button type="button" class="btn-tool" onclick="exportCSV()">📥 匯出 Excel (CSV)</button>
+            <button type="button" class="btn-tool danger" onclick="clearAllRecords()">🗑️ 清空</button>
+          </div>
+        </div>
+
+        <div class="category-tabs" id="categoryTabs">
+          <button class="cat-tab active" data-cat="all">全部項目</button>
+          <button class="cat-tab" data-cat="cash">現金收入</button>
+          <button class="cat-tab" data-cat="transfer">銀行轉帳</button>
+          <button class="cat-tab" data-cat="ar">應收帳款</button>
+          <button class="cat-tab" data-cat="expense">門市支出</button>
+        </div>
+
+        <div class="record-list" id="recordList"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 應收帳款核銷彈窗 -->
+  <div class="modal-backdrop" id="settleModal">
+    <div class="modal-box">
+      <h3>應收帳款核銷收款</h3>
+      <p id="settleDesc">請選擇客戶實際付款方式，系統將自動轉入實收統計：</p>
+      <div class="modal-actions">
+        <button type="button" class="type-btn" style="background:#d1fae5;border-color:#059669;color:#059669;" onclick="confirmSettle('cash')">💵 轉為現金收入</button>
+        <button type="button" class="type-btn" style="background:#e0f2fe;border-color:#0284c7;color:#0284c7;" onclick="confirmSettle('transfer')">🏦 轉為銀行轉帳</button>
+      </div>
+      <button type="button" class="btn-cancel" onclick="closeModal()">取消</button>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'gold_cash_register_records_v1';
+
+    let records = [];
+    let selectedType = 'cash';
+    let dateScope = 'today'; // 'today' | 'all'
+    let categoryFilter = 'all'; // 'all' | 'cash' | 'transfer' | 'ar' | 'expense'
+    let settlingId = null;
+
+    const TYPE_META = {
+      cash: { label: '現金收入', badgeClass: 'badge-cash', sign: '+', colorClass: 'val-cash' },
+      transfer: { label: '銀行轉帳', badgeClass: 'badge-transfer', sign: '+', colorClass: 'val-transfer' },
+      ar: { label: '應收帳款', badgeClass: 'badge-ar', sign: '', colorClass: 'val-ar' },
+      expense: { label: '門市支出', badgeClass: 'badge-expense', sign: '-', colorClass: 'val-expense' }
+    };
+
+    // 取得當地今天 YYYY-MM-DD
+    function getTodayString() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    // 格式化金額
+    function formatMoney(num) {
+      return '$' + Number(num || 0).toLocaleString('zh-TW');
+    }
+
+    // 初始化
+    function init() {
+      document.getElementById('inputDate').value = getTodayString();
+      loadFromStorage();
+      bindEvents();
+      render();
+    }
+
+    function loadFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        records = raw ? JSON.parse(raw) : [];
+      } catch (e) {
+        records = [];
+      }
+    }
+
+    function saveToStorage() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function bindEvents() {
+      // 類型按鈕切換
+      document.querySelectorAll('#typeSelector .type-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#typeSelector .type-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          selectedType = btn.dataset.type;
+        });
+      });
+
+      // 分類篩選標籤
+      document.querySelectorAll('#categoryTabs .cat-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('#categoryTabs .cat-tab').forEach(t => t.classList.remove('active'));
+          tab.classList.add('active');
+          categoryFilter = tab.dataset.cat;
+          renderList();
+        });
+      });
+
+      // 表單送出
+      document.getElementById('recordForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const date = document.getElementById('inputDate').value;
+        const title = document.getElementById('inputTitle').value.trim();
+        const amount = parseInt(document.getElementById('inputAmount').value, 10);
+
+        if (!date || !title || isNaN(amount) || amount <= 0) return;
+
+        const newRecord = {
+          id: Date.now().toString(),
+          date,
+          type: selectedType,
+          title,
+          amount
+        };
+
+        records.unshift(newRecord);
+        saveToStorage();
+
+        // 清空項目與金額方便連續輸入
+        document.getElementById('inputTitle').value = '';
+        document.getElementById('inputAmount').value = '';
+        document.getElementById('inputTitle').focus();
+
+        render();
+      });
+    }
+
+    function setDateScope(scope) {
+      dateScope = scope;
+      document.getElementById('btnToday').classList.toggle('active', scope === 'today');
+      document.getElementById('btnAll').classList.toggle('active', scope === 'all');
+      document.getElementById('scopeBadge').textContent = scope === 'today' ? '今日' : '全部累計';
+      render();
+    }
+
+    function getScopedRecords() {
+      if (dateScope === 'today') {
+        const today = getTodayString();
+        return records.filter(r => r.date === today);
+      }
+      return records;
+    }
+
+    function render() {
+      renderDashboard();
+      renderList();
+    }
+
+    function renderDashboard() {
+      const scoped = getScopedRecords();
+      let cash = 0, transfer = 0, ar = 0, expense = 0;
+
+      scoped.forEach(item => {
+        if (item.type === 'cash') cash += item.amount;
+        else if (item.type === 'transfer') transfer += item.amount;
+        else if (item.type === 'ar') ar += item.amount;
+        else if (item.type === 'expense') expense += item.amount;
+      });
+
+      const net = cash + transfer - expense;
+      const totalSales = cash + transfer + ar;
+
+      document.getElementById('statNet').textContent = formatMoney(net);
+      document.getElementById('statTotalSales').textContent = `總營業額（含應收）：${formatMoney(totalSales)}`;
+      document.getElementById('statCash').textContent = formatMoney(cash);
+      document.getElementById('statTransfer').textContent = formatMoney(transfer);
+      document.getElementById('statAR').textContent = formatMoney(ar);
+      document.getElementById('statExpense').textContent = formatMoney(expense);
+    }
+
+    function renderList() {
+      const listEl = document.getElementById('recordList');
+      let scoped = getScopedRecords();
+
+      if (categoryFilter !== 'all') {
+        scoped = scoped.filter(r => r.type === categoryFilter);
+      }
+
+      // 依日期由新到舊排序
+      scoped.sort((a, b) => b.date.localeCompare(a.date) || Number(b.id) - Number(a.id));
+
+      if (scoped.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">📭 目前沒有符合條件的帳務紀錄</div>`;
+        return;
+      }
+
+      listEl.innerHTML = scoped.map(item => {
+        const meta = TYPE_META[item.type];
+        const settleBtn = item.type === 'ar'
+          ? `<button type="button" class="btn-settle" onclick="openSettleModal('${item.id}')">核銷轉已收</button>`
+          : '';
+
+        return `
+          <div class="record-item">
+            <div class="record-left">
+              <div class="record-top">
+                <span class="badge ${meta.badgeClass}">${meta.label}</span>
+                <span class="record-title">${escapeHTML(item.title)}</span>
+              </div>
+              <span class="record-date">📅 ${item.date}</span>
+            </div>
+            <div class="record-right">
+              ${settleBtn}
+              <div class="record-amount ${meta.colorClass}">${meta.sign}${formatMoney(item.amount)}</div>
+              <button type="button" class="btn-delete" title="刪除紀錄" onclick="deleteRecord('${item.id}')">✕</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function escapeHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function deleteRecord(id) {
+      if (!confirm('確定要刪除這筆紀錄嗎？')) return;
+      records = records.filter(r => r.id !== id);
+      saveToStorage();
+      render();
+    }
+
+    // 應收帳款核銷流程
+    function openSettleModal(id) {
+      const item = records.find(r => r.id === id);
+      if (!item) return;
+      settlingId = id;
+      document.getElementById('settleDesc').textContent =
+        `項目「${item.title}」（${formatMoney(item.amount)}）已收到款項，請選擇入帳方式：`;
+      document.getElementById('settleModal').classList.add('show');
+    }
+
+    function closeModal() {
+      settlingId = null;
+      document.getElementById('settleModal').classList.remove('show');
+    }
+
+    function confirmSettle(targetType) {
+      if (!settlingId) return;
+      const item = records.find(r => r.id === settlingId);
+      if (item) {
+        item.type = targetType;
+        item.title = `${item.title}（已核銷）`;
+        saveToStorage();
+        render();
+      }
+      closeModal();
+    }
+
+    function clearAllRecords() {
+      if (records.length === 0) return;
+      if (!confirm('⚠️ 警告：這將會清空所有歷史帳務資料且無法復原！確定要清空嗎？')) return;
+      records = [];
+      saveToStorage();
+      render();
+    }
+
+    // 匯出 CSV（含 UTF-8 BOM 確保 Excel 開啟中文不亂碼）
+    function exportCSV() {
+      const scoped = getScopedRecords();
+      if (scoped.length === 0) {
+        alert('目前沒有資料可匯出！');
+        return;
+      }
+
+      const headers = ['日期', '款項類型', '項目說明', '金額'];
+      const rows = scoped.map(r => [
+        r.date,
+        TYPE_META[r.type].label,
+        `"${r.title.replace(/"/g, '""')}"`,
+        r.type === 'expense' ? -r.amount : r.amount
+      ]);
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `日進斗金收銀明細_${getTodayString()}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+    }
+
+    init();
+  </script>
+</body>
+</html>
