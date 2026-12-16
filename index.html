@@ -95,6 +95,7 @@
       background: rgba(255, 255, 255, 0.2);
       padding: 4px;
       border-radius: 10px;
+      gap: 4px;
     }
 
     .filter-btn {
@@ -120,6 +121,118 @@
       max-width: 1200px;
       margin: 20px auto;
       padding: 0 16px;
+    }
+
+    /* =========================================================
+       ★【新增區塊樣式】本月總計收入 ＆ 本月統計應收帳款 專屬橫幅
+       ========================================================= */
+    .monthly-banner {
+      background: linear-gradient(135deg, #0369a1 0%, #0284c7 60%, #06b6d4 100%);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(2, 132, 199, 0.22);
+      border: 2px solid #7dd3fc;
+    }
+
+    .monthly-banner-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .monthly-banner-title {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .new-tag {
+      background: #fde047;
+      color: #0f172a;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .monthly-month-label {
+      background: rgba(255, 255, 255, 0.2);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .monthly-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    @media (min-width: 700px) {
+      .monthly-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .monthly-box {
+      background: #ffffff;
+      color: var(--text-main);
+      border-radius: 12px;
+      padding: 16px 18px;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .monthly-box.income-box {
+      border-left: 6px solid #0284c7;
+    }
+
+    .monthly-box.ar-box {
+      border-left: 6px solid #f59e0b;
+      background: linear-gradient(135deg, #ffffff 0%, #fffbeb 100%);
+    }
+
+    .monthly-box-label {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .monthly-box-value {
+      font-size: 1.85rem;
+      font-weight: 900;
+      margin: 6px 0 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .monthly-box.income-box .monthly-box-value {
+      color: #0284c7;
+    }
+
+    .monthly-box.ar-box .monthly-box-value {
+      color: #d97706;
+    }
+
+    .monthly-box-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
     }
 
     /* 數據儀表板 */
@@ -557,15 +670,52 @@
           <p>門市現金・轉帳・應收帳款即時對帳</p>
         </div>
       </div>
+      <!-- ★【修改處 1】新增「本月帳務」範圍切換按鈕 -->
       <div class="filter-group">
         <button class="filter-btn active" id="btnToday" onclick="setDateScope('today')">今日帳務</button>
+        <button class="filter-btn" id="btnMonth" onclick="setDateScope('month')">★ 本月帳務</button>
         <button class="filter-btn" id="btnAll" onclick="setDateScope('all')">全部歷史</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <!-- 數據儀表板 -->
+    <!-- =========================================================
+         ★【修改處 2】新增醒目欄位：一個月的總計收入 ＆ 統計應收帳款
+         ========================================================= -->
+    <section class="monthly-banner">
+      <div class="monthly-banner-header">
+        <div class="monthly-banner-title">
+          <span>📅 本月營收與應收帳款總覽</span>
+          <span class="new-tag">新增統計欄位</span>
+        </div>
+        <span class="monthly-month-label" id="currentMonthLabel">統計月份：--</span>
+      </div>
+
+      <div class="monthly-grid">
+        <!-- 欄位 A：一個月的總計收入 -->
+        <div class="monthly-box income-box">
+          <div class="monthly-box-label">
+            <span>📈 本月總計收入（現金＋轉帳＋應收）</span>
+            <span>當月累計</span>
+          </div>
+          <div class="monthly-box-value" id="monthTotalIncome">$0</div>
+          <div class="monthly-box-sub" id="monthIncomeDetail">實收現金+轉帳：$0 ｜ 扣除支出淨額：$0</div>
+        </div>
+
+        <!-- 欄位 B：統計應收帳款 -->
+        <div class="monthly-box ar-box">
+          <div class="monthly-box-label">
+            <span>📋 本月統計應收帳款（未核銷掛帳）</span>
+            <span id="monthARCount">0 筆待收</span>
+          </div>
+          <div class="monthly-box-value" id="monthTotalAR">$0</div>
+          <div class="monthly-box-sub" id="allTimeARNote">全部歷史累計未收應收帳款：$0</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 原有數據儀表板（隨上方「今日／本月／全部」連動） -->
     <section class="dashboard">
       <div class="stat-card highlight">
         <div class="stat-title">
@@ -680,7 +830,7 @@
 
     let records = [];
     let selectedType = 'cash';
-    let dateScope = 'today'; // 'today' | 'all'
+    let dateScope = 'today'; // 'today' | 'month' | 'all'
     let categoryFilter = 'all'; // 'all' | 'cash' | 'transfer' | 'ar' | 'expense'
     let settlingId = null;
 
@@ -696,6 +846,11 @@
       const now = new Date();
       const offset = now.getTimezoneOffset() * 60000;
       return new Date(now - offset).toISOString().split('T')[0];
+    }
+
+    // ★【新增函式】取得當地本月 YYYY-MM
+    function getCurrentMonthString() {
+      return getTodayString().slice(0, 7);
     }
 
     // 格式化金額
@@ -773,11 +928,15 @@
       });
     }
 
+    // ★【修改處 3】支援 today / month / all 三種時間範圍切換
     function setDateScope(scope) {
       dateScope = scope;
       document.getElementById('btnToday').classList.toggle('active', scope === 'today');
+      document.getElementById('btnMonth').classList.toggle('active', scope === 'month');
       document.getElementById('btnAll').classList.toggle('active', scope === 'all');
-      document.getElementById('scopeBadge').textContent = scope === 'today' ? '今日' : '全部累計';
+
+      const badgeMap = { today: '今日', month: '本月', all: '全部累計' };
+      document.getElementById('scopeBadge').textContent = badgeMap[scope];
       render();
     }
 
@@ -786,12 +945,58 @@
         const today = getTodayString();
         return records.filter(r => r.date === today);
       }
+      if (dateScope === 'month') {
+        const thisMonth = getCurrentMonthString();
+        return records.filter(r => r.date && r.date.startsWith(thisMonth));
+      }
       return records;
     }
 
     function render() {
+      renderMonthlySummary(); // ★ 更新本月總計收入與應收帳款橫幅
       renderDashboard();
       renderList();
+    }
+
+    // ★【修改處 4】獨立計算並顯示「一個月的總計收入」與「統計應收帳款」
+    function renderMonthlySummary() {
+      const thisMonth = getCurrentMonthString();
+      const [year, month] = thisMonth.split('-');
+      document.getElementById('currentMonthLabel').textContent = `統計月份：${year} 年 ${month} 月`;
+
+      let mCash = 0, mTransfer = 0, mAR = 0, mARCount = 0, mExpense = 0;
+      let allTimeAR = 0, allTimeARCount = 0;
+
+      records.forEach(item => {
+        // 統計全部未核銷應收帳款（避免跨月掛帳漏看）
+        if (item.type === 'ar') {
+          allTimeAR += item.amount;
+          allTimeARCount += 1;
+        }
+
+        // 統計當月各項金額
+        if (item.date && item.date.startsWith(thisMonth)) {
+          if (item.type === 'cash') mCash += item.amount;
+          else if (item.type === 'transfer') mTransfer += item.amount;
+          else if (item.type === 'ar') {
+            mAR += item.amount;
+            mARCount += 1;
+          } else if (item.type === 'expense') mExpense += item.amount;
+        }
+      });
+
+      const monthTotalIncome = mCash + mTransfer + mAR; // 本月總計收入（含應收）
+      const monthActualReceived = mCash + mTransfer;    // 本月實收（現金+轉帳）
+      const monthNet = monthActualReceived - mExpense;  // 本月扣除支出淨額
+
+      document.getElementById('monthTotalIncome').textContent = formatMoney(monthTotalIncome);
+      document.getElementById('monthIncomeDetail').textContent =
+        `實收現金+轉帳：${formatMoney(monthActualReceived)} ｜ 扣除支出淨額：${formatMoney(monthNet)}`;
+
+      document.getElementById('monthTotalAR').textContent = formatMoney(mAR);
+      document.getElementById('monthARCount').textContent = `${mARCount} 筆待收`;
+      document.getElementById('allTimeARNote').textContent =
+        `全部歷史累計未收應收帳款：${formatMoney(allTimeAR)}（共 ${allTimeARCount} 筆）`;
     }
 
     function renderDashboard() {
@@ -925,8 +1130,9 @@
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
+      const scopeTag = dateScope === 'month' ? getCurrentMonthString() : getTodayString();
       link.href = url;
-      link.download = `日進斗金收銀明細_${getTodayString()}.csv`;
+      link.download = `日進斗金收銀明細_${scopeTag}.csv`;
       link.click();
       URL.revokeObjectURL(url);
     }
